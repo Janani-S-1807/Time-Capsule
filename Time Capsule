@@ -1,0 +1,118 @@
+import React, { useState } from 'react';
+import { ThemeProvider } from '@/contexts/ThemeContext';
+import { CapsuleProvider, useCapsules } from '@/contexts/CapsuleContext';
+import { Header } from '@/components/Header';
+import { BottomNav } from '@/components/BottomNav';
+import { Dashboard } from '@/components/views/Dashboard';
+import { Timeline } from '@/components/views/Timeline';
+import { CalendarView } from '@/components/views/CalendarView';
+import { MapView } from '@/components/views/MapView';
+import { Settings } from '@/components/views/Settings';
+import { CreateCapsule } from '@/components/views/CreateCapsule';
+import { CapsuleDetail } from '@/components/views/CapsuleDetail';
+import { Notifications } from '@/components/views/Notifications';
+import { LockScreen } from '@/components/LockScreen';
+import { Capsule } from '@/types/capsule';
+import { Toaster } from '@/components/ui/sonner';
+
+type View = 'dashboard' | 'timeline' | 'calendar' | 'map' | 'notifications' | 'settings' | 'create' | 'capsule';
+
+function AppContent() {
+  const { isAuthenticated, settings } = useCapsules();
+  const [currentView, setCurrentView] = useState<View>('dashboard');
+  const [selectedCapsule, setSelectedCapsule] = useState<Capsule | null>(null);
+
+  // Show lock screen if PIN is set and not authenticated
+  if (settings.pin && !isAuthenticated) {
+    return <LockScreen />;
+  }
+
+  const handleCapsuleClick = (capsule: Capsule) => {
+    setSelectedCapsule(capsule);
+    setCurrentView('capsule');
+  };
+
+  const handleCreateClick = () => {
+    setCurrentView('create');
+  };
+
+  const handleNotificationsClick = () => {
+    setCurrentView('notifications');
+  };
+
+  const handleProfileClick = () => {
+    setCurrentView('settings');
+  };
+
+  const handleClose = () => {
+    setCurrentView('dashboard');
+    setSelectedCapsule(null);
+  };
+
+  // Full-screen views
+  if (currentView === 'create') {
+    return <CreateCapsule onClose={handleClose} />;
+  }
+
+  if (currentView === 'capsule' && selectedCapsule) {
+    return <CapsuleDetail capsule={selectedCapsule} onClose={handleClose} />;
+  }
+
+  if (currentView === 'notifications') {
+    return (
+      <Notifications 
+        onClose={handleClose} 
+        onCapsuleClick={handleCapsuleClick}
+      />
+    );
+  }
+
+  // Main app layout
+  return (
+    <div className="min-h-screen bg-background">
+      <Header 
+        onNotificationsClick={handleNotificationsClick}
+        onProfileClick={handleProfileClick}
+      />
+      
+      <main className="animate-fade-in">
+        {currentView === 'dashboard' && (
+          <Dashboard 
+            onCreateClick={handleCreateClick}
+            onCapsuleClick={handleCapsuleClick}
+          />
+        )}
+        {currentView === 'timeline' && (
+          <Timeline onCapsuleClick={handleCapsuleClick} />
+        )}
+        {currentView === 'calendar' && (
+          <CalendarView onCapsuleClick={handleCapsuleClick} />
+        )}
+        {currentView === 'map' && (
+          <MapView onCapsuleClick={handleCapsuleClick} />
+        )}
+        {currentView === 'settings' && (
+          <Settings />
+        )}
+      </main>
+
+      <BottomNav 
+        currentView={currentView}
+        onViewChange={setCurrentView}
+      />
+    </div>
+  );
+}
+
+const Index = () => {
+  return (
+    <ThemeProvider>
+      <CapsuleProvider>
+        <AppContent />
+        <Toaster position="top-center" />
+      </CapsuleProvider>
+    </ThemeProvider>
+  );
+};
+
+export default Index;
